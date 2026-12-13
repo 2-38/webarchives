@@ -1,6 +1,4 @@
 from fastapi import FastAPI
-import time
-import datetime
 import requests
 
 # Setup
@@ -11,13 +9,12 @@ webarchive = "https://web.archive.org/"
 # api system
 @app.get("/save")
 def do_save(url: str):
-    url = str(url)
     try:
-        session = requests.Session()
-        req = session.get(f"http://web.archive.org/save/{url}")
-        return({"status": "success", "url": url, "answer": req.text})
-    except:
-        print(url)
-        return({"status": "error"})
+        with requests.Session() as session:
+            req = session.get(f"{webarchive}save/{url}", timeout=(5, 25))
+            req.raise_for_status()
+            return {"status": "success", "url": url, "answer": req.text}
+    except requests.RequestException:
+        return {"status": "error"}
 
 # api system end
