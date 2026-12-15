@@ -39,5 +39,8 @@ function clickHandler() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('url').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.isComposing && !event.repeat) clickHandler();
+    });
     document.getElementById('save-btn').addEventListener('click', clickHandler);
 });
