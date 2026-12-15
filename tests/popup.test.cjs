@@ -69,6 +69,7 @@ test('Enter retries from the labelled address field after editing, except during
     input.value = 'https://example.org/';
     input.keydown({ key: 'Enter', isComposing: true });
     input.keydown({ key: 'Tab' });
+    input.keydown({ key: 'Enter', repeat: true });
     assert.equal(requests.length, 0);
     input.keydown({ key: 'Enter' });
     input.keydown({ key: 'Enter' });
