@@ -11,7 +11,7 @@ function popup(value) {
         send() { requests.push(this); }
     }
     const elements = {
-        url: { value },
+        url: { value, addEventListener(type, fn) { this[type] = fn; } },
         status: { textContent: '' },
         'save-btn': { addEventListener(type, fn) { this[type] = fn; } },
     };
@@ -23,7 +23,7 @@ function popup(value) {
     runInNewContext(readFileSync(join(__dirname, '../save.js'), 'utf8'), { document, XMLHttpRequest: Request, URL });
     const click = () => elements['save-btn'].click();
     click();
-    return { requests, click, button: elements['save-btn'], status: elements.status };
+    return { requests, input: elements.url, click, button: elements['save-btn'], status: elements.status };
 }
 
 test('an address with its own query is one parameter, without the local fragment', () => {
@@ -62,4 +62,17 @@ test('HTTP, API, network and timeout failures let the user retry', () => {
         click();
         assert.equal(requests.length, 2);
     }
+});
+
+test('Enter retries from the labelled address field after editing, except during composition', () => {
+    const { requests, input } = popup('');
+    input.value = 'https://example.org/';
+    input.keydown({ key: 'Enter', isComposing: true });
+    input.keydown({ key: 'Tab' });
+    assert.equal(requests.length, 0);
+    input.keydown({ key: 'Enter' });
+    input.keydown({ key: 'Enter' });
+    assert.equal(requests.length, 1);
+    const html = readFileSync(join(__dirname, '../popup.html'), 'utf8');
+    assert.match(html, /<label [^>]*for="url"/);
 });
