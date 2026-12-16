@@ -77,3 +77,14 @@ test('Enter retries from the labelled address field after editing, except during
     const html = readFileSync(join(__dirname, '../popup.html'), 'utf8');
     assert.match(html, /<label [^>]*for="url"/);
 });
+
+test('an aborted request can be retried with the edited address', () => {
+    const { requests, input, click, button, status } = popup('https://example.org/first');
+    requests[0].onabort();
+    assert.equal(button.disabled, false);
+    assert.match(status.textContent, /できません/);
+    input.value = 'https://example.org/second';
+    click();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].address.searchParams.get('url'), input.value);
+});
