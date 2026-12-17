@@ -12,11 +12,10 @@ webarchive = "https://web.archive.org/"
 def _normalize_archive_url(url: str) -> str | None:
     if not isinstance(url, str):
         return None
-    cleaned = url.strip()
-    if not cleaned or any(ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in cleaned):
+    if not url or any(ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in url):
         return None
     try:
-        parts = urlsplit(cleaned)
+        parts = urlsplit(url)
     except ValueError:
         return None
     if parts.scheme.lower() not in ("http", "https"):

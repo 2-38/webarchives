@@ -44,6 +44,8 @@ class SaveTests(unittest.TestCase):
             "javascript:alert(1)",
             "file:///etc/passwd",
             "https://user:pass@example.org/",
+            " https://example.org/ ",
+            "\r\nhttps://example.org/\r\n",
             "https://example.org/a b",
             "https://example.org/\r\nX-Injected: 1",
         ):
