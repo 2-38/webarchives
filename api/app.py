@@ -16,6 +16,8 @@ def _normalize_archive_url(url: str) -> str | None:
         return None
     try:
         parts = urlsplit(url)
+        # urllib validates numeric syntax and range only when port is read.
+        _ = parts.port
     except ValueError:
         return None
     if parts.scheme.lower() not in ("http", "https"):
