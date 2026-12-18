@@ -41,6 +41,8 @@ class SaveTests(unittest.TestCase):
             "",
             "   ",
             "../admin",
+            "https://example.org:abc/",
+            "https://example.org:65536/",
             "javascript:alert(1)",
             "file:///etc/passwd",
             "https://user:pass@example.org/",
