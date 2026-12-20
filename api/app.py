@@ -8,27 +8,46 @@ import requests
 # Setup
 app = FastAPI()
 webarchive = "https://web.archive.org/"
+_DNS_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 _NUMERIC_LABEL_RE = re.compile(r"^(?:0x[0-9a-f]+|[0-9]+)$")
 # Setup end
 
 
+def _is_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped.is_global and not ip.ipv4_mapped.is_multicast
+    return ip.is_global and not ip.is_multicast
+
+
 def _is_public_host(hostname: str) -> bool:
     raw = hostname.lower()
-    host = raw[:-1] if raw.endswith(".") else raw
-    if not host or "%" in host or host == "localhost" or host.endswith((".localhost", ".local")):
+    if not raw or "%" in raw:
+        return False
+    if ":" in raw:
+        try:
+            return _is_public_ip(ipaddress.ip_address(raw))
+        except ValueError:
+            return False
+    try:
+        # Normalize Unicode/fullwidth hosts for validation only; preserve returned URL.
+        ascii_host = raw.encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return False
+    host = ascii_host[:-1] if ascii_host.endswith(".") else ascii_host
+    if not host or host == "localhost" or host.endswith((".localhost", ".local")):
         return False
     try:
-        ip = ipaddress.ip_address(host)
+        return _is_public_ip(ipaddress.ip_address(host))
     except ValueError:
-        if "." not in host:
-            return False
-        labels = host.split(".")
-        if any(not label for label in labels):
-            return False
-        if all(_NUMERIC_LABEL_RE.match(label) for label in labels):
-            return False
-        return True
-    return ip.is_global and not ip.is_multicast
+        pass
+    if len(host) > 253 or "." not in host:
+        return False
+    labels = host.split(".")
+    if any(not _DNS_LABEL_RE.match(label) for label in labels):
+        return False
+    if all(_NUMERIC_LABEL_RE.match(label) for label in labels):
+        return False
+    return True
 
 
 def _normalize_archive_url(url: str) -> str | None:
