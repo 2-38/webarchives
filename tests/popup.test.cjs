@@ -88,3 +88,45 @@ test('an aborted request can be retried with the edited address', () => {
     assert.equal(requests.length, 2);
     assert.equal(requests[1].address.searchParams.get('url'), input.value);
 });
+
+test('non-public hosts and port zero are rejected locally before calling the API', () => {
+    for (const value of [
+        'https://example.org:0/',
+        'http://localhost:3000/',
+        'http://app.localhost/',
+        'http://foo.localhost。/',
+        'http://printer.local/',
+        'http://intranet/',
+        'http://127.0.0.1/',
+        'http://１２７.０.０.１/',
+        'http://192.0.0.1/',
+        'http://192.168.1.10/',
+        'http://169.254.169.254/',
+        'http://[::1]/',
+        'http://[100::1]/',
+        'http://[fe80::1]/',
+        'http://[::ffff:127.0.0.1]/',
+        'http://[::ffff:224.0.0.1]/',
+        'https://example..org/',
+        'https://-bad.example/',
+        'https://bad_.example/',
+    ]) {
+        const { requests, status } = popup(value);
+        assert.equal(requests.length, 0, value);
+        assert.match(status.textContent, /公開/);
+    }
+    for (const value of [
+        'https://example.org:8443/page',
+        'https://93.184.216.34/page',
+        'http://192.0.0.9/',
+        'http://192.0.0.10/',
+        'http://[::ffff:8.8.8.8]/',
+        'https://[2606:2800:220:1:248:1893:25c8:1946]/page',
+    ]) {
+        const { requests } = popup(value);
+        assert.equal(requests.length, 1, value);
+        assert.equal(requests[0].address.searchParams.get('url'), new URL(value).href);
+    }
+    const idn = popup('https://日本語.jp/page');
+    assert.equal(idn.requests.length, 1);
+});

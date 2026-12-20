@@ -50,7 +50,55 @@ class SaveTests(unittest.TestCase):
             "\r\nhttps://example.org/\r\n",
             "https://example.org/a b",
             "https://example.org/\r\nX-Injected: 1",
+            "https://example.org:0/",
+            "https://example.org:00/",
+            "https://example.org:/",
+            "http://localhost/",
+            "http://localhost./",
+            "http://app.localhost/",
+            "http://printer.local/",
+            "http://intranet/",
+            "http://127.0.0.1/",
+            "http://0.0.0.0/",
+            "http://10.0.0.1/",
+            "http://172.16.0.1/",
+            "http://192.168.1.1/",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://100.64.0.1/",
+            "http://224.0.0.1/",
+            "http://0177.0.0.1/",
+            "http://0x7f000001/",
+            "http://１２７.０.０.１/",
+            "http://foo.localhost。/",
+            "http://192.0.0.1/",
+            "http://[::1]/",
+            "http://[100::1]/",
+            "http://[fc00::1]/",
+            "http://[fe80::1]/",
+            "http://[::ffff:127.0.0.1]/",
+            "http://[::ffff:224.0.0.1]/",
+            "https://example..org/",
+            "https://-bad.example/",
+            "https://bad-.example/",
+            "https://bad_.example/",
         ):
             with self.subTest(url=bad):
                 self.assertEqual(do_save(bad), {"status": "error"})
         get.assert_not_called()
+
+    @patch("requests.Session.get")
+    def test_accepts_public_ips_and_explicit_ports(self, get):
+        get.return_value.text = "accepted"
+        for ok_url in (
+            "https://example.org:8443/page",
+            "https://日本語.jp/page",
+            "https://93.184.216.34/page",
+            "http://192.0.0.9/",
+            "http://192.0.0.10/",
+            "http://[::ffff:8.8.8.8]/",
+            "https://[2606:2800:220:1:248:1893:25c8:1946]/page",
+        ):
+            with self.subTest(url=ok_url):
+                result = do_save(ok_url)
+                self.assertEqual(result["status"], "success")
+                self.assertEqual(result["url"], ok_url)

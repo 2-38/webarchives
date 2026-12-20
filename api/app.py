@@ -1,3 +1,5 @@
+import ipaddress
+import re
 from urllib.parse import urlsplit, urlunsplit
 
 from fastapi import FastAPI
@@ -6,7 +8,46 @@ import requests
 # Setup
 app = FastAPI()
 webarchive = "https://web.archive.org/"
+_DNS_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_NUMERIC_LABEL_RE = re.compile(r"^(?:0x[0-9a-f]+|[0-9]+)$")
 # Setup end
+
+
+def _is_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped.is_global and not ip.ipv4_mapped.is_multicast
+    return ip.is_global and not ip.is_multicast
+
+
+def _is_public_host(hostname: str) -> bool:
+    raw = hostname.lower()
+    if not raw or "%" in raw:
+        return False
+    if ":" in raw:
+        try:
+            return _is_public_ip(ipaddress.ip_address(raw))
+        except ValueError:
+            return False
+    try:
+        # Normalize Unicode/fullwidth hosts for validation only; preserve returned URL.
+        ascii_host = raw.encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return False
+    host = ascii_host[:-1] if ascii_host.endswith(".") else ascii_host
+    if not host or host == "localhost" or host.endswith((".localhost", ".local")):
+        return False
+    try:
+        return _is_public_ip(ipaddress.ip_address(host))
+    except ValueError:
+        pass
+    if len(host) > 253 or "." not in host:
+        return False
+    labels = host.split(".")
+    if any(not _DNS_LABEL_RE.match(label) for label in labels):
+        return False
+    if all(_NUMERIC_LABEL_RE.match(label) for label in labels):
+        return False
+    return True
 
 
 def _normalize_archive_url(url: str) -> str | None:
@@ -17,12 +58,16 @@ def _normalize_archive_url(url: str) -> str | None:
     try:
         parts = urlsplit(url)
         # urllib validates numeric syntax and range only when port is read.
-        _ = parts.port
+        port = parts.port
     except ValueError:
         return None
     if parts.scheme.lower() not in ("http", "https"):
         return None
     if not parts.hostname or parts.username is not None or parts.password is not None:
+        return None
+    if port == 0 or parts.netloc.endswith(":"):
+        return None
+    if not _is_public_host(parts.hostname):
         return None
     return urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, ""))
 
