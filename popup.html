@@ -2,17 +2,16 @@
 <html lang="ja">
     <head>
         <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <title>Quick WebArchive</title>
         <link rel="stylesheet" href="./style.css"/>
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100;300;400;500;700;900&display=swap" rel="stylesheet">
     </head>
     <body>
         <p>Quick WebArchiveへようこそ</p>
         <br/>
         <label class="description" for="url">URLを入力してください。</label>
-        <input id="url" type="text" name="url">
-        <button id="save-btn" class="btn-save">Save</button>
+        <input id="url" type="url" name="url" placeholder="https://example.com"/>
+        <button id="save-btn" class="btn-save" type="button">Save</button>
         <p id="status" role="status"></p>
         <script src="save.js"></script>
     </body>

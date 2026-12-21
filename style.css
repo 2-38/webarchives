@@ -6,10 +6,11 @@
 
 body {
     width: 200px;
-    height: 150px;
+    min-height: 150px;
+    padding-bottom: 8px;
     text-align: center;
     background-color: aliceblue;
-    font-family: 'Noto Sans JP', sans-serif;
+    font-family: system-ui, -apple-system, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
 }
 .description {
     font-size: 12px;
@@ -31,4 +32,12 @@ input {
     height: 40px;
     cursor: pointer;
     font-weight: bold;
+}
+.btn-save:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+#status {
+    font-size: 12px;
+    overflow-wrap: anywhere;
 }
