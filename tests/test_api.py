@@ -102,3 +102,26 @@ class SaveTests(unittest.TestCase):
                 result = do_save(ok_url)
                 self.assertEqual(result["status"], "success")
                 self.assertEqual(result["url"], ok_url)
+
+    @patch("requests.Session.get")
+    def test_normalizes_dot_segments_to_prevent_wayback_path_traversal(self, get):
+        get.return_value.text = "accepted"
+        cases = (
+            ("https://example.org/../../../../account", "https://example.org/account"),
+            ("https://example.org/a/../../admin", "https://example.org/admin"),
+            ("https://example.org/a/b/../c/./d?x=1", "https://example.org/a/c/d?x=1"),
+            ("https://example.org/a/b/..", "https://example.org/a/"),
+            ("https://example.org/a/b/.", "https://example.org/a/b/"),
+            ("https://example.org/..", "https://example.org/"),
+            ("https://example.org/a/%2e%2e/%2e%2e/admin", "https://example.org/admin"),
+            ("https://example.org/a/%2E/%2e%2E/b/", "https://example.org/b/"),
+        )
+        for raw_url, expected_target in cases:
+            with self.subTest(url=raw_url):
+                result = do_save(raw_url)
+                self.assertEqual(result["status"], "success")
+                self.assertEqual(result["url"], expected_target)
+                upstream_url = get.call_args.args[0]
+                self.assertEqual(upstream_url, f"https://web.archive.org/save/{expected_target}")
+                prepared = requests.Request("GET", upstream_url).prepare().url
+                self.assertEqual(prepared, upstream_url)

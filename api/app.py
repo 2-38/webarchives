@@ -50,6 +50,46 @@ def _is_public_host(hostname: str) -> bool:
     return True
 
 
+def _is_single_dot(segment: str) -> bool:
+    return segment.lower() in (".", "%2e")
+
+
+def _is_double_dot(segment: str) -> bool:
+    return segment.lower() in ("..", ".%2e", "%2e.", "%2e%2e")
+
+
+def _normalize_path(path: str) -> str:
+    if not path:
+        return ""
+    segments = path.split("/")
+    leading_slash = path.startswith("/")
+    trailing_slash = path.endswith("/")
+    output: list[str] = []
+    start = 1 if leading_slash else 0
+    for index in range(start, len(segments)):
+        segment = segments[index]
+        is_last = index == len(segments) - 1
+        if _is_single_dot(segment):
+            if is_last:
+                trailing_slash = True
+            continue
+        if _is_double_dot(segment):
+            if output:
+                output.pop()
+            if is_last:
+                trailing_slash = True
+            continue
+        if is_last and segment == "":
+            trailing_slash = True
+            continue
+        output.append(segment)
+    prefix = "/" if leading_slash else ""
+    joined = "/".join(output)
+    if trailing_slash and (output or not leading_slash):
+        return f"{prefix}{joined}/"
+    return f"{prefix}{joined}"
+
+
 def _normalize_archive_url(url: str) -> str | None:
     if not isinstance(url, str):
         return None
@@ -69,7 +109,8 @@ def _normalize_archive_url(url: str) -> str | None:
         return None
     if not _is_public_host(parts.hostname):
         return None
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, ""))
+    normalized_path = _normalize_path(parts.path)
+    return urlunsplit((parts.scheme, parts.netloc, normalized_path, parts.query, ""))
 
 
 # api system
