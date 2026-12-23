@@ -130,3 +130,22 @@ test('non-public hosts and port zero are rejected locally before calling the API
     const idn = popup('https://日本語.jp/page');
     assert.equal(idn.requests.length, 1);
 });
+
+test('an address typed without a scheme is saved over https, and other malformed input stays local', () => {
+    for (const [value, expected] of [
+        ['example.org', 'https://example.org/'],
+        ['  example.org/a/b?q=1#local ', 'https://example.org/a/b?q=1'],
+        ['example.org:8443/page', 'https://example.org:8443/page'],
+        ['https:93.184.216.34', 'https://93.184.216.34/'],
+        ['HTTP:93.184.216.34/x', 'http://93.184.216.34/x'],
+    ]) {
+        const { requests } = popup(value);
+        assert.equal(requests.length, 1, value);
+        assert.equal(requests[0].address.searchParams.get('url'), expected);
+    }
+    for (const value of ['localhost:3000', 'intranet', '192.168.1.10/admin', '//example.org/', 'javascript:alert(1)', 'mailto:a@example.org', 'ftp://example.org/']) {
+        const { requests, status } = popup(value);
+        assert.equal(requests.length, 0, value);
+        assert.ok(status.textContent, value);
+    }
+});
