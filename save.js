@@ -77,6 +77,14 @@ function isPublicHost(hostname) {
     return true;
 }
 
+function withDefaultScheme(value) {
+    const text = value.trim();
+    // Keep anything that already has a scheme (https://, file:, mailto:) or is scheme-relative as typed.
+    // "host:8080" is a host and port, not a scheme, so it still gets https://.
+    if (!text || text.startsWith('/') || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text)) return value;
+    return `https://${text}`;
+}
+
 function clickHandler() {
     const button = document.getElementById('save-btn');
     if (button.disabled) return;
@@ -84,7 +92,7 @@ function clickHandler() {
     const endpoint = new URL('https://quick-webarchive.kan.run/save');
     let target;
     try {
-        target = new URL(document.getElementById('url').value);
+        target = new URL(withDefaultScheme(document.getElementById('url').value));
     } catch {
         status.textContent = 'URLを確認してください。';
         return;
