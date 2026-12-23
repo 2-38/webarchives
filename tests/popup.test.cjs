@@ -136,6 +136,8 @@ test('an address typed without a scheme is saved over https, and other malformed
         ['example.org', 'https://example.org/'],
         ['  example.org/a/b?q=1#local ', 'https://example.org/a/b?q=1'],
         ['example.org:8443/page', 'https://example.org:8443/page'],
+        ['https:93.184.216.34', 'https://93.184.216.34/'],
+        ['HTTP:93.184.216.34/x', 'http://93.184.216.34/x'],
     ]) {
         const { requests } = popup(value);
         assert.equal(requests.length, 1, value);

@@ -80,8 +80,8 @@ function isPublicHost(hostname) {
 function withDefaultScheme(value) {
     const text = value.trim();
     // Keep anything that already has a scheme (https://, file:, mailto:) or is scheme-relative as typed.
-    // "host:8080" is a host and port, not a scheme, so it still gets https://.
-    if (!text || text.startsWith('/') || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text)) return value;
+    // "http:" and "https:" always count as schemes (even "https:1.1.1.1"); "host:8080" is a host and port, not a scheme, so it still gets https://.
+    if (!text || text.startsWith('/') || /^https?:/i.test(text) || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text)) return value;
     return `https://${text}`;
 }
 
